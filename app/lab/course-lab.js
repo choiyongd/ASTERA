@@ -438,7 +438,7 @@ export default function CourseLab({
                     </div>
                     <div className="lab-reading">
                       <p className="lab-kicker">짧게 읽기 / {topic.tool}</p>
-                      <p>{activity.reading}</p>
+                      <p className="lab-authored-copy">{activity.reading}</p>
                     </div>
                     <fieldset className="lab-concept-check">
                       <legend>{activity.check.question}</legend>
