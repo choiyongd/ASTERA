@@ -70,3 +70,62 @@ test("source courses require explicit review and cannot enter the paid scope", (
     /비영리/,
   );
 });
+import {
+  validateStationUpdatePack,
+  mergeStationUpdate,
+  sameStationContent,
+  appendReviewNote,
+} from "../lib/learning/stations.mjs";
+const updateEntry = (id = "SCI-12") => ({
+  stationId: id,
+  content: {
+    title: "외계행성은 어떻게 찾을까요?",
+    summary: "별빛이 줄어드는 기록으로 행성 후보를 어떻게 가릴까요?",
+    goals: ["• 후보와 확인을 구분할 수 있어요."],
+    stages: ["질문", "개념", "탐색", "응용", "성찰"].map((s) => ({
+      title: `${s} · 개정`,
+      body: `${s} 안내`,
+      prompt: `${s} 발문이에요.`,
+    })),
+  },
+  reviewNote: "밝기 기록은 가상 자료예요.",
+});
+test("update packs only rewrite wording and keep every other draft field", () => {
+  const pack = validateStationUpdatePack({
+    format: "astera-stations-update/v1",
+    label: "1–3권 반영 개정",
+    entries: [updateEntry(), updateEntry("V2-문학-01")],
+  });
+  assert.equal(pack.entries.length, 2);
+  assert.throws(
+    () =>
+      validateStationUpdatePack({
+        format: "astera-stations-update/v1",
+        label: "x",
+        entries: [updateEntry(), updateEntry()],
+      }),
+    /중복/,
+  );
+  assert.throws(() =>
+    validateStationUpdatePack({ format: "astera-stations/v1", label: "x", entries: [updateEntry()] }),
+  );
+  const bad = updateEntry();
+  bad.content.stages.pop();
+  assert.throws(() =>
+    validateStationUpdatePack({ format: "astera-stations-update/v1", label: "x", entries: [bad] }),
+  );
+  const draft = { ...stationFixture().draft, readingDeck: undefined };
+  const merged = mergeStationUpdate(draft, pack.entries[0].content);
+  assert.equal(merged.slug, draft.slug);
+  assert.equal(merged.access, draft.access);
+  assert.deepEqual(merged.materials, draft.materials);
+  assert.equal(merged.stages[2].id, "explore");
+  assert.equal(merged.stages[2].minutes, 8);
+  assert.equal(merged.stages[2].body, "탐색 안내");
+  assert.ok(sameStationContent(merged, pack.entries[0].content));
+  assert.ok(!sameStationContent(draft, pack.entries[0].content));
+  const notes = appendReviewNote("기존 메모", "개정", "확인할 것");
+  assert.match(notes, /기존 메모\n\n\[개정 · 추가 확인\] 확인할 것/);
+  assert.equal(appendReviewNote(notes, "개정", "확인할 것"), notes);
+  assert.equal(appendReviewNote("메모", "개정", ""), "메모");
+});
