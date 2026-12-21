@@ -129,3 +129,19 @@ test("update packs only rewrite wording and keep every other draft field", () =>
   assert.equal(appendReviewNote(notes, "개정", "확인할 것"), notes);
   assert.equal(appendReviewNote("메모", "개정", ""), "메모");
 });
+import { validateFigures } from "../lib/learning/domain.mjs";
+test("stage figures are small data images with alt text, one per stage", () => {
+  const svg = "data:image/svg+xml;base64," + Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>").toString("base64");
+  const ok = validateFigures([{ stage: 2, src: svg, alt: "막대그래프예요.", caption: "가상 자료" }]);
+  assert.equal(ok[0].stage, 2);
+  assert.throws(() => validateFigures([{ stage: 2, src: "https://example.com/a.png", alt: "x" }]));
+  assert.throws(() => validateFigures([{ stage: 2, src: svg, alt: "" }]));
+  assert.throws(() => validateFigures([{ stage: 1, src: svg, alt: "a" }, { stage: 1, src: svg, alt: "b" }]));
+  assert.throws(() => validateFigures([{ stage: 1, src: "data:image/svg+xml;base64," + "A".repeat(95000), alt: "a" }]));
+  const entry = updateEntry();
+  entry.content.figures = [{ stage: 2, src: svg, alt: "그림 설명이에요.", caption: "" }];
+  const pack = validateStationUpdatePack({ format: "astera-stations-update/v1", label: "그림", entries: [entry] });
+  const merged = mergeStationUpdate({ ...stationFixture().draft }, pack.entries[0].content);
+  assert.equal(merged.figures.length, 1);
+  assert.ok(sameStationContent(merged, pack.entries[0].content));
+});

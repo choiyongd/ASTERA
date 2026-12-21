@@ -42,15 +42,22 @@ export default function StationUpdater() {
     setError("");
     stop.current = false;
     try {
-      for (let i = cursor; i < pack.entries.length; i += 5) {
+      // 그림이 든 정거장은 요청 크기 제한 때문에 하나씩 보내요.
+      let i = cursor;
+      while (i < pack.entries.length) {
         if (stop.current) break;
+        const heavy = (k) => Boolean(pack.entries[k].content.figures?.length);
+        let n = 1;
+        if (!heavy(i))
+          while (n < 5 && i + n < pack.entries.length && !heavy(i + n)) n++;
         const result = await learningRequest("/api/admin/stations/update", {
           format: STATION_UPDATE_FORMAT,
           label: pack.label,
-          entries: pack.entries.slice(i, i + 5),
+          entries: pack.entries.slice(i, i + n),
         });
         setResults((old) => [...old, ...result.results]);
-        setCursor(Math.min(i + 5, pack.entries.length));
+        i += n;
+        setCursor(i);
       }
     } catch (e) {
       setError(e.message + " 다시 누르면 마지막 확인 지점부터 이어갑니다.");
@@ -63,6 +70,7 @@ export default function StationUpdater() {
     {},
   );
   const published = results.filter((r) => r.status === "updated" && r.published);
+  const decks = results.filter((r) => r.status === "updated" && r.readingDeck);
   const attention = results.filter((r) =>
     ["missing", "conflict", "invalid", "reviewed"].includes(r.status),
   );
@@ -152,6 +160,21 @@ export default function StationUpdater() {
           </summary>
           <ul>
             {published.map((r) => (
+              <li key={r.stationId}>{r.stationId}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!!decks.length && (
+        <details>
+          <summary>
+            '그림과 함께 읽는 카드'가 있는 정거장 {decks.length}개 · 개념 단계에는 기존 카드가 먼저 보여요
+          </summary>
+          <p className="learning-hint">
+            새 개념 문구를 보이게 하려면 편집 화면에서 읽기 카드를 새 문구에 맞게 고치거나 지워주세요.
+          </p>
+          <ul>
+            {decks.map((r) => (
               <li key={r.stationId}>{r.stationId}</li>
             ))}
           </ul>

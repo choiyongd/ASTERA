@@ -382,6 +382,21 @@ export default function LessonEditor({
                 단계별 읽기·활동 안내와 답할 질문을 적어주세요. 시간은 강제
                 제한이 아닌 권장 시간이에요.
               </p>
+              {!!draft.figures?.length && (
+                <details className="learning-stage-editor">
+                  <summary><b>단계별 그림</b><span>{draft.figures.length}개</span></summary>
+                  <p className="learning-hint">그림은 정거장 개정 파일로 넣어요. 여기서는 설명을 고치거나 그림을 뺄 수 있어요.</p>
+                  {draft.figures.map((f, index) => (
+                    <div key={f.stage} className="learning-figure-edit">
+                      <img src={f.src} alt="" style={{ maxWidth: 220, height: "auto" }} />
+                      <p><b>{STAGES[f.stage]?.label || STAGES[f.stage]?.title || f.stage + 1}</b></p>
+                      <label>대체 설명<input maxLength={300} value={f.alt} onChange={(e) => update("figures", draft.figures.map((x, i) => i === index ? { ...x, alt: e.target.value } : x))} /></label>
+                      <label>그림 설명<input maxLength={300} value={f.caption} onChange={(e) => update("figures", draft.figures.map((x, i) => i === index ? { ...x, caption: e.target.value } : x))} /></label>
+                      <button type="button" className="learning-button secondary" onClick={() => update("figures", draft.figures.filter((_, i) => i !== index))}>이 그림 빼기</button>
+                    </div>
+                  ))}
+                </details>
+              )}
               {draft.readingDeck && (
                 <details className="learning-stage-editor">
                   <summary><b>그림과 함께 읽는 카드</b><span>{draft.readingDeck.cards.length}장</span></summary>

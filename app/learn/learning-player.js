@@ -390,6 +390,14 @@ export default function LearningPlayer({
                       {reading.main || "이 단계의 학습 안내를 작성해주세요."}
                     </div>
                   )}
+                  {(content.figures || [])
+                    .filter((f) => f.stage === record.step)
+                    .map((f) => (
+                      <figure className="learning-figure" key={f.stage}>
+                        <img src={f.src} alt={f.alt} loading="lazy" decoding="async" />
+                        {f.caption && <figcaption>{f.caption}</figcaption>}
+                      </figure>
+                    ))}
                   {reading.extra && (
                     <details className="learning-extra-reading">
                       <summary>더 읽기 · 배경이 궁금할 때</summary>
