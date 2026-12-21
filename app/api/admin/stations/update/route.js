@@ -74,6 +74,7 @@ export async function POST(request) {
           id: snap.id,
           status: "updated",
           published: Boolean(lesson.last_version),
+          readingDeck: Boolean(lesson.draft.readingDeck),
         };
       });
       return { results };
